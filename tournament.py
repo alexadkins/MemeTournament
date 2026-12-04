@@ -36,9 +36,9 @@ def display_name(fn):
 
 # Load images
 path = "."
+IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp")
 filenames = next(os.walk("./" + images_dir), (None, None, []))[2]
-if ".DS_Store" in filenames:
-    filenames.remove(".DS_Store")
+filenames = [fn for fn in filenames if fn.lower().endswith(IMAGE_EXTS)]  # skips .DS_Store, roster CSV, etc.
 filenames = ["./" + images_dir + "/" + fn for fn in filenames]
 for path in filenames:
     # print(path)
