@@ -16,11 +16,17 @@ uv sync
 
 ## Configuration
 
-All settings live in `settings.py`. Before each run, update the two directory paths:
+The easiest way to pick a semester is to name folders `<course>_<semester>_images/` and pass the prefix:
+
+```bash
+uv run tournament.py 1050_s27   # uses 1050_s27_images/ (or 1050_s27_imgs/) and 1050_s27_winners/
+```
+
+Without an argument, the folders come from `settings.py`:
 
 ```python
 images_dir = "images"   # folder containing student meme submissions
-winners_dir = "winners" # folder where top 4 will be saved (created automatically)
+winners_dir = "winners" # folder where results are saved (created automatically)
 ```
 
 The color theme can also be adjusted here. The base palette is defined at the top; `BG`, `LINE_COLOR`, `SELECT`, and `TEXT` control the actual appearance.

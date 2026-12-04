@@ -4,6 +4,21 @@ from bracket import Bracket
 
 from settings import *
 
+# Optional course/semester argument overrides settings.py:
+#   uv run tournament.py 1050_s27  ->  1050_s27_images/ (or 1050_s27_imgs/) and 1050_s27_winners/
+if len(sys.argv) > 1:
+    prefix = sys.argv[1].rstrip("/")
+    for suffix in ("_images", "_imgs"):
+        if os.path.isdir(prefix + suffix):
+            images_dir = prefix + suffix
+            break
+    else:
+        sys.exit(f"No images folder for '{prefix}' (looked for {prefix}_images/ and {prefix}_imgs/)")
+    winners_dir = prefix + "_winners"
+if not os.path.isdir(images_dir):
+    sys.exit(f"Images folder '{images_dir}' not found. Set images_dir in settings.py or pass a course prefix.")
+print(f"Images: {images_dir}/   Winners: {winners_dir}/")
+
 os.makedirs(winners_dir, exist_ok=True)
 
 
