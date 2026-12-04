@@ -79,19 +79,22 @@ def find_bracket_location(bracket):
                 return round_i, bracket_i
     return None, None
 
+BATTLE_LABEL_AREA = 60  # pixels reserved at bottom for name labels
+BATTLE_SELECT_PAD = 10  # selection border thickness; image shrinks by this much on each side
+
 def resize_image(pygame_image):
     original_width = pygame_image.get_width()
     original_height = pygame_image.get_height()
 
-    # Calculate the aspect ratio
     aspect_ratio = original_width / original_height
 
-    # Calculate the new height based on the desired width and aspect ratio
-    new_width = SCREEN_WIDTH // 2
+    max_width = SCREEN_WIDTH // 2 - BATTLE_SELECT_PAD * 2
+    new_width = max_width
     new_height = int(new_width / aspect_ratio)
 
-    if new_height > SCREEN_HEIGHT:
-        new_height = SCREEN_HEIGHT
+    max_height = SCREEN_HEIGHT - BATTLE_LABEL_AREA - BATTLE_SELECT_PAD * 2
+    if new_height > max_height:
+        new_height = max_height
         new_width = int(aspect_ratio * new_height)
 
     return new_width, new_height
@@ -197,8 +200,9 @@ while True:
             meme1_fn = current_bracket.meme1_fn
             meme2_fn = current_bracket.meme2_fn
 
-            left_image_rect = meme1.get_rect(midleft=(0, SCREEN_HEIGHT // 2))
-            right_image_rect = meme2.get_rect(midleft=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2))
+            usable_mid = (SCREEN_HEIGHT - BATTLE_LABEL_AREA) // 2
+            left_image_rect = meme1.get_rect(center=(SCREEN_WIDTH // 4, usable_mid))
+            right_image_rect = meme2.get_rect(center=(SCREEN_WIDTH * 3 // 4, usable_mid))
 
             # Draw images with outlines
             surface.blit(meme1, left_image_rect)
@@ -224,11 +228,11 @@ while True:
 
 
             if selected_image == "left":
-                pygame.draw.rect(surface, SELECT, left_image_rect, 10)
+                pygame.draw.rect(surface, SELECT, left_image_rect.inflate(BATTLE_SELECT_PAD * 2, BATTLE_SELECT_PAD * 2), BATTLE_SELECT_PAD)
                 chosen_image = meme1
                 chosen_file = meme1_fn
             elif selected_image == "right":
-                pygame.draw.rect(surface, SELECT, right_image_rect, 10)
+                pygame.draw.rect(surface, SELECT, right_image_rect.inflate(BATTLE_SELECT_PAD * 2, BATTLE_SELECT_PAD * 2), BATTLE_SELECT_PAD)
                 chosen_image = meme2
                 chosen_file = meme2_fn
     
