@@ -124,8 +124,10 @@ def save_top_two(final_bracket, winner_fn):
 
 def output_last_filenames():
     print("Final 4:")
-    for i in range(len(Bracket.brackets)-1, len(Bracket.brackets) - 3, -1):
-        for fn in (Bracket.brackets[i].meme1_fn, Bracket.brackets[i].meme2_fn):
+    rounds = sorted(Bracket.round_brackets)
+    semis = Bracket.round_brackets[rounds[-2]] if len(rounds) > 1 else []
+    for semi in semis:
+        for fn in (semi.meme1_fn, semi.meme2_fn):
             if fn:
                 print(fn)
                 shutil.copyfile(fn, winners_dir + "/" + fn.split("/")[-1])
