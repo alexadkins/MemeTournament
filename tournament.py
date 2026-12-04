@@ -1,5 +1,5 @@
 import pygame
-import sys, os, shutil, math, random
+import sys, os, shutil, math, random, csv, glob
 from bracket import Bracket
 
 from settings import *
@@ -18,6 +18,20 @@ pygame.display.set_caption("Meme Tournament")
 font = pygame.font.Font(None, 30)
 winner_font = pygame.font.Font(None, 120)
 
+
+# Map Canvas user ID -> display name from a roster CSV (any *roster*.csv in winners/images dir)
+roster_names = {}
+for roster_path in glob.glob(winners_dir + "/*roster*.csv") + glob.glob(images_dir + "/*roster*.csv"):
+    with open(roster_path, newline="") as f:
+        for row in csv.DictReader(f):
+            roster_names[row["canvas_id"]] = row["name"]
+
+def display_name(fn):
+    # Canvas filenames: login_canvasid_submissionid_original.ext
+    parts = os.path.basename(fn).split("_")
+    if len(parts) > 1 and parts[1] in roster_names:
+        return roster_names[parts[1]]
+    return parts[0].title()
 
 # Load images
 path = "."
@@ -209,8 +223,8 @@ while True:
             surface.blit(meme2, right_image_rect)
 
             # Display image names
-            meme1_text = meme1_fn.split(images_dir + '/')[1].split('_')[0].title()
-            meme2_text = meme2_fn.split(images_dir + '/')[1].split('_')[0].title()
+            meme1_text = display_name(meme1_fn)
+            meme2_text = display_name(meme2_fn)
 
             # Render the left and right titles
             left_title_surface = font.render(meme1_text, True, TEXT)
@@ -257,7 +271,7 @@ while True:
             winner_rect = winner_scaled.get_rect(center=(SCREEN_WIDTH // 2, margin + h // 2))
             surface.blit(winner_scaled, winner_rect)
 
-            winner_name = tournament_winner_fn.split(images_dir + '/')[1].split('_')[0].title()
+            winner_name = display_name(tournament_winner_fn)
             name_surf = font.render(winner_name, True, TEXT)
             surface.blit(name_surf, name_surf.get_rect(center=(SCREEN_WIDTH // 2, winner_rect.bottom + 25)))
     
