@@ -91,19 +91,21 @@ The app opens fullscreen. Matchups are randomized on every run.
 | `Enter` | Confirm winner and advance them to the next round |
 
 ### Screenshots
-`Cmd+Shift+3` works in fullscreen (`Cmd+Shift+4` does not). As a backup, press `S` on any screen to save a screenshot to `winners_dir/screenshots/`.
+`Cmd+Shift+3` works in fullscreen (`Cmd+Shift+4` does not). As a backup, press `S` on any screen to save a screenshot to the run folder's `screenshots/` (see Output).
 
 ### Quitting
 Close the window (`Cmd+Q` on macOS). Quitting early still saves the final four and any results determined so far.
 
 ### Resuming
-Progress is saved to `winners_dir/progress.json` after every match. If the app is closed or crashes mid-tournament, run it again and press `R` to resume where you left off, or `N` to start a new tournament. Resume is only offered when the saved tournament is unfinished and uses the same set of memes.
+Progress is saved to the run folder's `progress.json` after every match. If the app is closed or crashes mid-tournament, run it again and press `R` to resume where you left off, or `N` to start a new tournament (the old one won't be offered again). Resume is offered for the newest unfinished tournament that uses the same set of memes.
 
 ---
 
 ## Output
 
-When the final battle is confirmed, the top 2 are saved to `winners_dir` with the following filename prefixes:
+Each tournament gets its own folder inside `winners_dir`: `run_001/`, `run_002/`, and so on. The folder is created when the first match is played, so starting and quitting right away leaves nothing behind. It holds that tournament's progress, results, winner copies, and screenshots.
+
+When the final battle is confirmed, the top 2 are saved to the run folder with the following filename prefixes:
 
 | Prefix | Place |
 |--------|-------|

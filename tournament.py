@@ -92,28 +92,38 @@ chosen_file = None
 tournament_winner = None
 tournament_winner_fn = None
 
-# ---- Progress saving / resuming ----
-PROGRESS_FILE = f"{winners_dir}/progress.json"
+# ---- Per-run output folders and progress saving / resuming ----
+# Each tournament gets its own folder (winners_dir/run_001, run_002, ...) for its progress,
+# results, winner copies, and screenshots. The folder is created on first write.
 progress = None
+run_dir = None
+
+def existing_run_dirs():
+    return sorted(d for d in glob.glob(f"{winners_dir}/run_[0-9][0-9][0-9]") if os.path.isdir(d))
+
+def next_run_dir():
+    numbers = [int(d[-3:]) for d in existing_run_dirs()]
+    return f"{winners_dir}/run_{max(numbers, default=0) + 1:03d}"
 
 def save_progress():
-    with open(PROGRESS_FILE, "w") as f:
+    os.makedirs(run_dir, exist_ok=True)
+    with open(f"{run_dir}/progress.json", "w") as f:
         json.dump(progress, f, indent=1)
 
 def load_saved_progress():
-    # Unfinished saved tournament using exactly the current memes, else None
-    try:
-        with open(PROGRESS_FILE) as f:
-            saved = json.load(f)
-    except (OSError, ValueError):
-        return None
-    if saved.get("finished"):
-        return None
-    saved_names = [n for n in saved.get("first_round", []) if n]
-    if len(saved.get("first_round", [])) != n_slots or sorted(saved_names) != sorted(image_by_name):
-        print("Saved progress is for a different set of memes; starting a new tournament.")
-        return None
-    return saved
+    # Newest unfinished run using exactly the current memes: (progress, run folder), else (None, None)
+    for d in reversed(existing_run_dirs()):
+        try:
+            with open(f"{d}/progress.json") as f:
+                saved = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if saved.get("finished") or saved.get("abandoned"):
+            continue
+        saved_names = [n for n in saved.get("first_round", []) if n]
+        if len(saved.get("first_round", [])) == n_slots and sorted(saved_names) == sorted(image_by_name):
+            return saved, d
+    return None, None
 
 def ask_resume(n_played):
     lines = [f"An unfinished tournament was saved ({n_played} matches played).",
@@ -131,16 +141,21 @@ def ask_resume(n_played):
             if event.type == pygame.KEYDOWN and event.key in (pygame.K_r, pygame.K_n):
                 return event.key == pygame.K_r
 
-saved = load_saved_progress()
+saved, saved_dir = load_saved_progress()
 if saved and ask_resume(len(saved["matches"])):
-    progress = saved
+    progress, run_dir = saved, saved_dir
     images = [image_by_name[n][0] if n else None for n in progress["first_round"]]
     filenames = [image_by_name[n][1] if n else None for n in progress["first_round"]]
     print(f"Resuming saved tournament ({len(progress['matches'])} matches played)")
 else:
+    if saved:  # declined: don't offer that run again
+        saved["abandoned"] = True
+        with open(f"{saved_dir}/progress.json", "w") as f:
+            json.dump(saved, f, indent=1)
+    run_dir = next_run_dir()
     progress = {"first_round": [os.path.basename(fn) if fn else None for fn in filenames],
                 "matches": [], "finished": False}
-    save_progress()
+print(f"Results for this tournament go to {run_dir}/")
 
 def advance(bracket, bracket_index, winner_fn):
     # Move a match winner into the next round; returns True if this was the final
@@ -217,12 +232,13 @@ def save_top_two(final_bracket, winner_fn):
     for prefix, fn in [('WINNER', winner_fn), ('RUNNERUP', second_fn)]:
         if fn:
             base = fn.split("/")[-1]
-            shutil.copyfile(fn, f"{winners_dir}/{prefix}_{base}")
+            os.makedirs(run_dir, exist_ok=True)
+            shutil.copyfile(fn, f"{run_dir}/{prefix}_{base}")
             print(f"{prefix}: {base}")
     write_results(winner_fn)
 
 def write_results(winner_fn=None):
-    # Human-readable results (real names) in winners/results.txt
+    # Human-readable results (real names) in the run folder's results.txt
     rounds = sorted(Bracket.round_brackets)
     final = Bracket.round_brackets[rounds[-1]][0]
     semis = Bracket.round_brackets[rounds[-2]] if len(rounds) > 1 else []
@@ -244,9 +260,10 @@ def write_results(winner_fn=None):
         lines.append("")
         lines.append("Final four:")
         lines += [f"  {entry(fn)}" for fn in final_four]
-    with open(f"{winners_dir}/results.txt", "w") as f:
+    os.makedirs(run_dir, exist_ok=True)
+    with open(f"{run_dir}/results.txt", "w") as f:
         f.write("\n".join(lines) + "\n")
-    print(f"Results saved to {winners_dir}/results.txt")
+    print(f"Results saved to {run_dir}/results.txt")
 
 def output_last_filenames():
     print("Final 4:")
@@ -256,7 +273,8 @@ def output_last_filenames():
         for fn in (semi.meme1_fn, semi.meme2_fn):
             if fn:
                 print(fn)
-                shutil.copyfile(fn, winners_dir + "/" + fn.split("/")[-1])
+                os.makedirs(run_dir, exist_ok=True)
+                shutil.copyfile(fn, run_dir + "/" + fn.split("/")[-1])
 
 
 # Main game loop
@@ -265,8 +283,9 @@ while True:
     surface.fill(BG)
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
-            output_last_filenames()
-            write_results(tournament_winner_fn)
+            if progress["matches"]:  # nothing to save if no match was played
+                output_last_filenames()
+                write_results(tournament_winner_fn)
             pygame.quit()
             sys.exit()
         elif event.type == pygame.KEYDOWN:
@@ -406,7 +425,7 @@ while True:
     # Screenshot (S key): saved before the notice is drawn, so the notice isn't in the image
     if take_screenshot:
         take_screenshot = False
-        shot_dir = f"{winners_dir}/screenshots"
+        shot_dir = f"{run_dir}/screenshots"
         os.makedirs(shot_dir, exist_ok=True)
         shot_path = f"{shot_dir}/screenshot_{time.strftime('%Y-%m-%d_%H-%M-%S')}_{int(time.time() * 1000) % 1000:03d}.png"
         pygame.image.save(surface, shot_path)
