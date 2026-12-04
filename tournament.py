@@ -27,10 +27,11 @@ for roster_path in glob.glob(winners_dir + "/*roster*.csv") + glob.glob(images_d
             roster_names[row["canvas_id"]] = row["name"]
 
 def display_name(fn):
-    # Canvas filenames: login_canvasid_submissionid_original.ext
+    # Canvas filenames: login[_LATE]_canvasid_submissionid_original.ext
     parts = os.path.basename(fn).split("_")
-    if len(parts) > 1 and parts[1] in roster_names:
-        return roster_names[parts[1]]
+    canvas_id = next((p for p in parts[1:] if p.isdigit()), None)
+    if canvas_id in roster_names:
+        return roster_names[canvas_id]
     return parts[0].title()
 
 # Load images
