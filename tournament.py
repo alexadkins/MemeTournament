@@ -121,6 +121,34 @@ def save_top_two(final_bracket, winner_fn):
             base = fn.split("/")[-1]
             shutil.copyfile(fn, f"{winners_dir}/{prefix}_{base}")
             print(f"{prefix}: {base}")
+    write_results(winner_fn)
+
+def write_results(winner_fn=None):
+    # Human-readable results (real names) in winners/results.txt
+    rounds = sorted(Bracket.round_brackets)
+    final = Bracket.round_brackets[rounds[-1]][0]
+    semis = Bracket.round_brackets[rounds[-2]] if len(rounds) > 1 else []
+    entry = lambda fn: f"{display_name(fn)}  ({os.path.basename(fn)})"
+    lines = []
+    if winner_fn:
+        runner_up = final.meme2_fn if winner_fn == final.meme1_fn else final.meme1_fn
+        lines.append(f"Winner:     {entry(winner_fn)}")
+        if runner_up:
+            lines.append(f"Runner-up:  {entry(runner_up)}")
+    else:
+        lines.append("Tournament not finished.")
+        finalists = [fn for fn in (final.meme1_fn, final.meme2_fn) if fn]
+        if finalists:
+            lines.append("Finalists:")
+            lines += [f"  {entry(fn)}" for fn in finalists]
+    final_four = [fn for b in semis for fn in (b.meme1_fn, b.meme2_fn) if fn]
+    if final_four:
+        lines.append("")
+        lines.append("Final four:")
+        lines += [f"  {entry(fn)}" for fn in final_four]
+    with open(f"{winners_dir}/results.txt", "w") as f:
+        f.write("\n".join(lines) + "\n")
+    print(f"Results saved to {winners_dir}/results.txt")
 
 def output_last_filenames():
     print("Final 4:")
@@ -140,6 +168,7 @@ while True:
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             output_last_filenames()
+            write_results(tournament_winner_fn)
             pygame.quit()
             sys.exit()
         elif event.type == pygame.KEYDOWN:
