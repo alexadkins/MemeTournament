@@ -87,6 +87,9 @@ The app opens fullscreen. Matchups are randomized on every run.
 ### Quitting
 Close the window (`Cmd+Q` on macOS). Quitting early still saves the final four and any results determined so far.
 
+### Resuming
+Progress is saved to `winners_dir/progress.json` after every match. If the app is closed or crashes mid-tournament, run it again and press `R` to resume where you left off, or `N` to start a new tournament. Resume is only offered when the saved tournament is unfinished and uses the same set of memes.
+
 ---
 
 ## Output

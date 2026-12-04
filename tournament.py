@@ -1,5 +1,5 @@
 import pygame
-import sys, os, shutil, math, random, csv, glob, re
+import sys, os, shutil, math, random, csv, glob, re, json
 from bracket import Bracket
 
 from settings import *
@@ -51,6 +51,8 @@ for path in filenames:
     pygame.image.load(path)
 images = [pygame.image.load(path) for path in filenames]
 
+image_by_name = {os.path.basename(fn): (img, fn) for img, fn in zip(images, filenames)}
+
 n_competitors = len(images)
 n_slots = 2 ** math.ceil(math.log2(n_competitors)) if n_competitors > 1 else 2
 n_byes = n_slots - n_competitors
@@ -75,6 +77,67 @@ chosen_file = None
 tournament_winner = None
 tournament_winner_fn = None
 
+# ---- Progress saving / resuming ----
+PROGRESS_FILE = f"{winners_dir}/progress.json"
+progress = None
+
+def save_progress():
+    with open(PROGRESS_FILE, "w") as f:
+        json.dump(progress, f, indent=1)
+
+def load_saved_progress():
+    # Unfinished saved tournament using exactly the current memes, else None
+    try:
+        with open(PROGRESS_FILE) as f:
+            saved = json.load(f)
+    except (OSError, ValueError):
+        return None
+    if saved.get("finished"):
+        return None
+    saved_names = [n for n in saved.get("first_round", []) if n]
+    if len(saved.get("first_round", [])) != n_slots or sorted(saved_names) != sorted(image_by_name):
+        print("Saved progress is for a different set of memes; starting a new tournament.")
+        return None
+    return saved
+
+def ask_resume(n_played):
+    lines = [f"An unfinished tournament was saved ({n_played} matches played).",
+             "Press R to resume it, or N to start a new one."]
+    while True:
+        surface.fill(BG)
+        for i, line in enumerate(lines):
+            text = font.render(line, True, TEXT)
+            surface.blit(text, text.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2 + i * 40 - 20)))
+        pygame.display.flip()
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+            if event.type == pygame.KEYDOWN and event.key in (pygame.K_r, pygame.K_n):
+                return event.key == pygame.K_r
+
+saved = load_saved_progress()
+if saved and ask_resume(len(saved["matches"])):
+    progress = saved
+    images = [image_by_name[n][0] if n else None for n in progress["first_round"]]
+    filenames = [image_by_name[n][1] if n else None for n in progress["first_round"]]
+    print(f"Resuming saved tournament ({len(progress['matches'])} matches played)")
+else:
+    progress = {"first_round": [os.path.basename(fn) if fn else None for fn in filenames],
+                "matches": [], "finished": False}
+    save_progress()
+
+def advance(bracket, bracket_index, winner_fn):
+    # Move a match winner into the next round; returns True if this was the final
+    if not hasattr(bracket, "next_bracket"):
+        return True
+    img = image_by_name[os.path.basename(winner_fn)][0]
+    if bracket_index % 2 == 0:
+        bracket.next_bracket.meme1, bracket.next_bracket.meme1_fn = img, winner_fn
+    else:
+        bracket.next_bracket.meme2, bracket.next_bracket.meme2_fn = img, winner_fn
+    return False
+
 Bracket.initialize_brackets(n_competitions, SCREEN_WIDTH, SCREEN_HEIGHT)
 Bracket.set_bracket_memes(images, filenames)
 
@@ -94,6 +157,10 @@ for i, bracket in enumerate(Bracket.round_brackets[1]):
             bracket.next_bracket.meme2_fn = winner_fn
     except AttributeError:
         pass
+
+# Replay matches from saved progress, in the order they were played
+for bracket_index, winner_name in progress["matches"]:
+    advance(Bracket.brackets[bracket_index], bracket_index, image_by_name[winner_name][1])
 
 prev_bracket = -1
 selected_bracket = 0
@@ -187,17 +254,13 @@ while True:
         elif event.type == pygame.KEYDOWN:
             if event.key == pygame.K_RETURN:
                 if battle_screen: 
-                    try:
-                        if selected_bracket % 2 == 0:
-                            current_bracket.next_bracket.meme1 = chosen_image
-                            current_bracket.next_bracket.meme1_fn = chosen_file
-                        else:
-                            current_bracket.next_bracket.meme2 = chosen_image
-                            current_bracket.next_bracket.meme2_fn = chosen_file
-                    except AttributeError:
-                        tournament_winner = chosen_image
+                    progress["matches"].append([selected_bracket, os.path.basename(chosen_file)])
+                    if advance(current_bracket, selected_bracket, chosen_file):
+                        tournament_winner = image_by_name[os.path.basename(chosen_file)][0]
                         tournament_winner_fn = chosen_file
+                        progress["finished"] = True
                         save_top_two(current_bracket, chosen_file)
+                    save_progress()
 
                     # Switch to tournament screen
                     battle_screen = False
