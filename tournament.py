@@ -54,12 +54,19 @@ images = [pygame.image.load(path) for path in filenames]
 n_competitors = len(images)
 n_slots = 2 ** math.ceil(math.log2(n_competitors)) if n_competitors > 1 else 2
 n_byes = n_slots - n_competitors
-images += [None] * n_byes
-filenames += [None] * n_byes
 n_competitions = n_slots // 2
-paired = list(zip(images, filenames))
-random.shuffle(paired)
-images, filenames = map(list, zip(*paired))
+# At most one bye per first-round bracket: two byes in one bracket would leave
+# an empty slot in round 2 and strand the meme waiting there.
+competitors = list(zip(images, filenames))
+random.shuffle(competitors)
+n_full = n_competitions - n_byes  # brackets with two real memes
+first_round = [competitors[2*i:2*i + 2] for i in range(n_full)]
+first_round += [[c, (None, None)] for c in competitors[2*n_full:]]
+random.shuffle(first_round)
+for pair in first_round:
+    random.shuffle(pair)  # bye on either side
+images = [img for pair in first_round for img, _ in pair]
+filenames = [fn for pair in first_round for _, fn in pair]
 print(f"{n_competitors} competitors, {n_byes} byes, {n_competitions} first-round brackets")
 battle_screen = False
 selected_image = "left"
