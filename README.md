@@ -84,6 +84,9 @@ The app opens fullscreen. Matchups are randomized on every run.
 | `←` `→` | Select left or right competitor |
 | `Enter` | Confirm winner and advance them to the next round |
 
+### Screenshots
+`Cmd+Shift+3` works in fullscreen (`Cmd+Shift+4` does not). As a backup, press `S` on any screen to save a screenshot to `winners_dir/screenshots/`.
+
 ### Quitting
 Close the window (`Cmd+Q` on macOS). Quitting early still saves the final four and any results determined so far.
 

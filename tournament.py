@@ -1,5 +1,5 @@
 import pygame
-import sys, os, shutil, math, random, csv, glob, re, json
+import sys, os, shutil, math, random, csv, glob, re, json, time
 from bracket import Bracket
 
 from settings import *
@@ -162,6 +162,9 @@ for i, bracket in enumerate(Bracket.round_brackets[1]):
 for bracket_index, winner_name in progress["matches"]:
     advance(Bracket.brackets[bracket_index], bracket_index, image_by_name[winner_name][1])
 
+take_screenshot = False
+screenshot_notice = ("", 0)  # (message, time shown until)
+
 prev_bracket = -1
 selected_bracket = 0
 current_bracket = Bracket.brackets[0]
@@ -252,6 +255,8 @@ while True:
             pygame.quit()
             sys.exit()
         elif event.type == pygame.KEYDOWN:
+            if event.key == pygame.K_s:
+                take_screenshot = True
             if event.key == pygame.K_RETURN:
                 if battle_screen: 
                     progress["matches"].append([selected_bracket, os.path.basename(chosen_file)])
@@ -382,5 +387,20 @@ while True:
             winner_name = display_name(tournament_winner_fn)
             name_surf = font.render(winner_name, True, TEXT)
             surface.blit(name_surf, name_surf.get_rect(center=(SCREEN_WIDTH // 2, winner_rect.bottom + 25)))
-    
+
+    # Screenshot (S key): saved before the notice is drawn, so the notice isn't in the image
+    if take_screenshot:
+        take_screenshot = False
+        shot_dir = f"{winners_dir}/screenshots"
+        os.makedirs(shot_dir, exist_ok=True)
+        shot_path = f"{shot_dir}/screenshot_{time.strftime('%Y-%m-%d_%H-%M-%S')}_{int(time.time() * 1000) % 1000:03d}.png"
+        pygame.image.save(surface, shot_path)
+        print(f"Screenshot saved: {shot_path}")
+        screenshot_notice = (f"Screenshot saved to {shot_dir}", time.time() + 2)
+    if time.time() < screenshot_notice[1]:
+        notice = font.render(screenshot_notice[0], True, TEXT)
+        notice_rect = notice.get_rect(bottomright=(SCREEN_WIDTH - 15, SCREEN_HEIGHT - 15))
+        pygame.draw.rect(surface, BG, notice_rect.inflate(16, 10))
+        surface.blit(notice, notice_rect)
+
     pygame.display.flip()
