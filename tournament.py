@@ -1,5 +1,5 @@
 import pygame
-import sys, os, shutil, math, random, csv, glob
+import sys, os, shutil, math, random, csv, glob, re
 from bracket import Bracket
 
 from settings import *
@@ -25,10 +25,16 @@ for roster_path in glob.glob(winners_dir + "/*roster*.csv") + glob.glob(images_d
     with open(roster_path, newline="") as f:
         for row in csv.DictReader(f):
             roster_names[row["canvas_id"]] = row["name"]
+            # Canvas filename prefix: sortable name lowercased, letters only ("Doe, Jane" -> "doejane")
+            roster_names[re.sub(r"[^a-z]", "", row["sortable_name"].lower())] = row["name"]
 
 def display_name(fn):
     # Canvas filenames: login[_LATE]_canvasid_submissionid_original.ext
     parts = os.path.basename(fn).split("_")
+    # Combined entries: "studentone + studenttwo_<id>_..." -> "Name One & Name Two"
+    logins = parts[0].split(" + ")
+    if len(logins) > 1 and all(l in roster_names for l in logins):
+        return " & ".join(roster_names[l] for l in logins)
     canvas_id = next((p for p in parts[1:] if p.isdigit()), None)
     if canvas_id in roster_names:
         return roster_names[canvas_id]
