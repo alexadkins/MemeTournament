@@ -35,7 +35,29 @@ The color theme can also be adjusted here. The base palette is defined at the to
 
 ## Preparing Images
 
-Download student submissions from Canvas as a zip and extract them into a folder. The filenames Canvas generates (`lastnamefirst_userid_submissionid_originalname.ext`) are used as-is — no renaming needed. Late submissions (`lastnamefirst_LATE_userid_...`) work too.
+### Semester checklist
+
+Using `1050_s27` as the example prefix:
+
+1. **Download submissions.** In the CourseManagement repo, `scripts/download_meme_submissions.py` downloads every image from every attempt, skips byte-identical resubmissions, and skips files already in the exclude folder:
+   ```bash
+   cd ../../CourseManagement
+   uv run python -m scripts.download_meme_submissions <assignment_id> ../Tools/MemeTournament/1050_s27_images ../Tools/MemeTournament/1050_s27_unused
+   ```
+   Re-running it later picks up new submissions without re-adding memes you pulled.
+2. **Export the roster** (for real names), also from CourseManagement:
+   ```bash
+   uv run python -m scripts.export_meme_roster ../Tools/MemeTournament/1050_s27_winners/1050_s27_roster.csv ../Tools/MemeTournament/1050_s27_images
+   ```
+   The `memes_in_bracket` column shows how many images each student has.
+3. **Review the images.** Move anything you're pulling, duplicates and extra entries into `1050_s27_unused/`. Combine shared memes as described below.
+4. **Run it:** `uv run tournament.py 1050_s27`.
+
+Both scripts use CPSC 1050's course (`cpsc_1050_id` in CourseManagement's `vars.py`) by default. `export_meme_roster` takes a course id as an optional third argument; the download script takes one as the `course_id` argument of `main()`.
+
+### Manual download
+
+Alternatively, download student submissions from Canvas as a zip and extract them into a folder. The filenames Canvas generates (`lastnamefirst_userid_submissionid_originalname.ext`) are used as-is — no renaming needed. Late submissions (`lastnamefirst_LATE_userid_...`) work too.
 
 Only image files (`.png`, `.jpg`, `.jpeg`, `.gif`, `.bmp`, `.webp`) are loaded; anything else in the folder is ignored.
 
